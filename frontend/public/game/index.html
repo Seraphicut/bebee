@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>给宝贝的小惊喜 ❤️</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app">
+
+    <!-- ============ SCREEN 1: PIN ============ -->
+    <section id="sec-pin" class="screen card">
+      <div class="pin-emoji">💌</div>
+      <h1>宝贝，输入我们的秘密日期</h1>
+      <p class="hint">格式：<span class="mono">DDMMYYYY</span>（一共 8 位数字哦）</p>
+      <input
+        id="pin-input"
+        class="pin-input"
+        maxlength="8"
+        inputmode="numeric"
+        autocomplete="off"
+        placeholder="••••••••"
+      >
+      <button id="pin-submit" class="btn-primary" type="button">解锁惊喜 ✨</button>
+      <p id="pin-error" class="error hidden">呜呜，日期不对呀，再想想看嘛~</p>
+    </section>
+
+    <!-- ============ SCREEN 2: GAME ============ -->
+    <section id="sec-game" class="screen card hidden">
+      <div class="game-hud">
+        <div id="hearts" class="hearts">❤️❤️❤️</div>
+        <div id="instructions" class="instructions">
+          <span class="kbd">↑↓←→</span> / <span class="kbd">WASD</span> 移动 &nbsp;·&nbsp;
+          <span class="kbd">SPACE</span> 藏在沙发下 &nbsp;·&nbsp;
+          先拿信 💌 再去阳台 🌸
+        </div>
+      </div>
+      <div class="canvas-wrap">
+        <canvas id="game-canvas" width="800" height="600"></canvas>
+      </div>
+      <p id="game-status" class="game-status"></p>
+    </section>
+
+    <!-- ============ SCREEN 3: COUNTER + LETTER ============ -->
+    <section id="sec-final" class="screen card hidden">
+      <div class="final-title">
+        <h2>宝贝，成功抵达阳台啦 🌸</h2>
+        <p class="final-sub">这是我藏了好久的小惊喜~</p>
+      </div>
+
+      <div class="counters">
+        <div class="counter-box counter-love">
+          <span class="counter-label">在一起</span>
+          <span id="days-love" class="counter-value">0</span>
+          <span class="counter-unit">天啦 ❤️</span>
+        </div>
+        <div class="counter-box counter-pork">
+          <span class="counter-label">不吃猪肉</span>
+          <span id="days-pork" class="counter-value">0</span>
+          <span class="counter-unit">天啦 🌱</span>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="letter" type="button" role="tab">给老公的信</button>
+        <button class="tab-btn" data-tab="tips" type="button" role="tab">给你的小贴士</button>
+      </div>
+
+      <div id="tab-letter" class="tab-panel active" role="tabpanel">
+        <div id="letter-text" class="letter-text"></div>
+        <div class="letter-signature">—— 你的宝贝</div>
+      </div>
+
+      <div id="tab-tips" class="tab-panel" role="tabpanel">
+        <ul id="tips-list" class="tips-list"></ul>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="game.js"></script>
+</body>
+</html>
