@@ -258,7 +258,6 @@ body {
 /* ============ SCREEN 3: FINAL (Wizard) ============ */
 #sec-final {
   position: relative;
-  overflow: hidden;
 }
 
 /* Falling hearts (aesthetic background) */
@@ -268,6 +267,7 @@ body {
   pointer-events: none;
   overflow: hidden;
   z-index: 0;
+  border-radius: var(--radius);
 }
 .fh {
   position: absolute;
@@ -466,8 +466,12 @@ body {
 .step-nav {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 12px;
   margin-top: 8px;
+}
+.step-nav .btn-primary {
+  margin-top: 0;
 }
 .step-nav-single {
   justify-content: center;

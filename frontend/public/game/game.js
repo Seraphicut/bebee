@@ -664,11 +664,11 @@
     const loveDays = Math.max(0, daysBetween(ANNIVERSARY, now));
     const porkDays = Math.max(0, daysBetween(PORK_FREE, now));
 
-    // Animated count-up on both halves of each flip card
-    animateCount('days-love-top', loveDays, 1400);
-    animateCount('days-love-bottom', loveDays, 1400);
-    animateCount('days-pork-top', porkDays, 1400);
-    animateCount('days-pork-bottom', porkDays, 1400);
+    // Show counters immediately (no animation)
+    setCount('days-love-top', loveDays);
+    setCount('days-love-bottom', loveDays);
+    setCount('days-pork-top', porkDays);
+    setCount('days-pork-bottom', porkDays);
 
     // Falling hearts (aesthetic background)
     spawnFallingHearts();
@@ -694,23 +694,13 @@
     closing.textContent = TIPS_CLOSING;
     tipsList.appendChild(closing);
 
-    // Letter typewriter will start when user navigates to letter step (see step-nav handler)
-    document.getElementById('letter-text').textContent = '';
+    // Show letter immediately (no typewriter)
+    document.getElementById('letter-text').textContent = LETTER_TEXT;
   }
 
-  function animateCount(elId, target, duration) {
+  function setCount(elId, value) {
     const el = document.getElementById(elId);
-    if (!el) return;
-    const start = performance.now();
-    function step(now) {
-      const t = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const val = Math.floor(eased * target);
-      el.textContent = String(val);
-      if (t < 1) requestAnimationFrame(step);
-      else el.textContent = String(target);
-    }
-    requestAnimationFrame(step);
+    if (el) el.textContent = String(value);
   }
 
   const FH_ICONS = ['❤️', '💗', '💖', '💕', '🌸', '🌷'];
@@ -740,10 +730,6 @@
     document.querySelectorAll('.final-step').forEach((s) => s.classList.remove('active'));
     const target = document.getElementById(targetId);
     if (target) target.classList.add('active');
-    // Start typewriter each time letter step becomes active
-    if (targetId === 'final-letter') {
-      typewriter(document.getElementById('letter-text'), LETTER_TEXT, 85);
-    }
   });
 
   pinInput.focus();
