@@ -428,6 +428,39 @@ body {
   opacity: 0.85;
 }
 
+/* Tips reveal hint (tap to show next) */
+.tips-hint {
+  text-align: center;
+  color: var(--primary);
+  font-size: 14px;
+  padding: 18px 14px;
+  background: #fdf7f5;
+  border: 1.5px dashed #f0c9c5;
+  border-radius: 12px;
+  margin-bottom: 14px;
+  cursor: pointer;
+  user-select: none;
+  animation: pulse-hint 1.8s ease-in-out infinite;
+  transition: background 0.15s;
+}
+.tips-hint:hover {
+  background: #fdecec;
+}
+.tips-hint.hidden {
+  display: none;
+}
+@keyframes pulse-hint {
+  0%, 100% { opacity: 0.7; transform: translateY(0); }
+  50%      { opacity: 1;   transform: translateY(-2px); }
+}
+.tip-appear {
+  animation: tip-in 0.35s ease-out;
+}
+@keyframes tip-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
 /* Tips list */
 .tips-list {
   list-style: none;

@@ -678,24 +678,56 @@
     const first = document.getElementById('final-counter');
     if (first) first.classList.add('active');
 
-    // Build tips list
-    const tipsList = document.getElementById('tips-list');
-    tipsList.innerHTML = '';
-    TIPS.forEach((t) => {
-      const li = document.createElement('li');
-      li.textContent = t;
-      tipsList.appendChild(li);
-    });
-    const spacer = document.createElement('li');
-    spacer.className = 'blank';
-    tipsList.appendChild(spacer);
-    const closing = document.createElement('li');
-    closing.className = 'closing';
-    closing.textContent = TIPS_CLOSING;
-    tipsList.appendChild(closing);
+    // Reset tips step (populated on-demand via tap-to-reveal)
+    resetTipsStep();
 
     // Show letter immediately (no typewriter)
     document.getElementById('letter-text').textContent = LETTER_TEXT;
+  }
+
+  let tipsRevealed = 0;
+
+  function resetTipsStep() {
+    tipsRevealed = 0;
+    const ul = document.getElementById('tips-list');
+    if (ul) ul.innerHTML = '';
+    const hint = document.getElementById('tips-hint');
+    if (hint) {
+      hint.classList.remove('hidden');
+      hint.textContent = '👆 点一下这里，慢慢看小贴士~';
+    }
+  }
+
+  function revealNextTip() {
+    const ul = document.getElementById('tips-list');
+    const hint = document.getElementById('tips-hint');
+    if (!ul) return;
+
+    if (tipsRevealed < TIPS.length) {
+      const li = document.createElement('li');
+      li.textContent = TIPS[tipsRevealed];
+      li.classList.add('tip-appear');
+      ul.appendChild(li);
+      tipsRevealed += 1;
+      if (hint) {
+        if (tipsRevealed < TIPS.length) {
+          hint.textContent = `👆 再点一下 (${tipsRevealed}/${TIPS.length})`;
+        } else {
+          hint.textContent = '👆 最后一句话~';
+        }
+      }
+    } else if (tipsRevealed === TIPS.length) {
+      // Append closing line
+      const spacer = document.createElement('li');
+      spacer.className = 'blank';
+      ul.appendChild(spacer);
+      const closing = document.createElement('li');
+      closing.className = 'closing tip-appear';
+      closing.textContent = TIPS_CLOSING;
+      ul.appendChild(closing);
+      tipsRevealed += 1;
+      if (hint) hint.classList.add('hidden');
+    }
   }
 
   function setCount(elId, value) {
@@ -730,7 +762,17 @@
     document.querySelectorAll('.final-step').forEach((s) => s.classList.remove('active'));
     const target = document.getElementById(targetId);
     if (target) target.classList.add('active');
+    if (targetId === 'final-tips') resetTipsStep();
   });
+
+  // Tap-to-reveal on tips step (ignore clicks on nav buttons)
+  const tipsStepEl = document.getElementById('final-tips');
+  if (tipsStepEl) {
+    tipsStepEl.addEventListener('click', (event) => {
+      if (event.target.closest('[data-next]')) return;
+      revealNextTip();
+    });
+  }
 
   pinInput.focus();
 })();
