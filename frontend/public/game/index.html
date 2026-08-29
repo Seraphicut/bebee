@@ -26,13 +26,29 @@
       <p id="pin-error" class="error hidden">呜呜，日期不对呀，再想想看嘛~</p>
     </section>
 
+    <!-- ============ SCREEN 1.5: RULES ============ -->
+    <section id="sec-rules" class="screen card hidden">
+      <div class="rules-emoji">🎮</div>
+      <h2 class="rules-title">游戏说明</h2>
+      <p class="rules-sub">宝贝，先看看怎么玩哦~</p>
+      <ul class="rules-list">
+        <li><span class="rule-ico">🎯</span><div><b>目标</b>：先在家里找到 💌 信，然后走到 🌸 阳台，我在那里等你~</div></li>
+        <li><span class="rule-ico">🕹️</span><div><b>移动</b>：按方向键 <span class="kbd">↑</span> <span class="kbd">↓</span> <span class="kbd">←</span> <span class="kbd">→</span> 或者 <span class="kbd">W</span> <span class="kbd">A</span> <span class="kbd">S</span> <span class="kbd">D</span> 走上、下、左、右</div></li>
+        <li><span class="rule-ico">🙈</span><div><b>躲藏</b>：走进 🛋️ 沙发 或者 🪴 盆栽 的位置，按住 <span class="kbd">SPACE</span> 空格键就能藏起来，妈妈和狗狗都发现不了你</div></li>
+        <li><span class="rule-ico">👀</span><div><b>小心敌人</b>：家里有 👩 妈妈 和 🐕 狗狗 在到处走，别被她们看到！进入她们身边的红圈就会被发现</div></li>
+        <li><span class="rule-ico">❤️</span><div><b>生命</b>：你一共有 3 颗爱心，被发现一次扣一颗，全部掉光就要重新开始啦</div></li>
+        <li><span class="rule-ico">🏠</span><div><b>家里有很多房间和家具</b>（床、餐桌、马桶、书柜...）挡着路，慢慢绕过去哦~</div></li>
+      </ul>
+      <button id="rules-start" class="btn-primary" type="button">开始游戏 🎮</button>
+    </section>
+
     <!-- ============ SCREEN 2: GAME ============ -->
     <section id="sec-game" class="screen card hidden">
       <div class="game-hud">
         <div id="hearts" class="hearts">❤️❤️❤️</div>
         <div id="instructions" class="instructions">
           <span class="kbd">↑↓←→</span> / <span class="kbd">WASD</span> 移动 &nbsp;·&nbsp;
-          <span class="kbd">SPACE</span> 藏在沙发下 &nbsp;·&nbsp;
+          <span class="kbd">SPACE</span> 藏在沙发/盆栽 &nbsp;·&nbsp;
           先拿信 💌 再去阳台 🌸
         </div>
       </div>

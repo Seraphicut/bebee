@@ -150,6 +150,54 @@ body {
   80%      { transform: translateX(6px); }
 }
 
+/* ============ SCREEN 1.5: RULES ============ */
+#sec-rules {
+  max-width: 560px;
+  text-align: center;
+}
+.rules-emoji {
+  font-size: 40px;
+  margin-bottom: 8px;
+  animation: bob 2.4s ease-in-out infinite;
+}
+.rules-title {
+  font-size: 22px;
+  color: var(--primary);
+  font-weight: 600;
+  margin-bottom: 4px;
+}
+.rules-sub {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 24px;
+}
+.rules-list {
+  list-style: none;
+  padding: 0;
+  text-align: left;
+  margin-bottom: 24px;
+}
+.rules-list li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 14px;
+  background: #fdf7f5;
+  border-radius: 12px;
+  margin-bottom: 10px;
+  line-height: 1.7;
+  font-size: 14px;
+  align-items: flex-start;
+}
+.rules-list li b {
+  color: var(--primary);
+  margin-right: 4px;
+}
+.rule-ico {
+  font-size: 20px;
+  flex-shrink: 0;
+  line-height: 1.4;
+}
+
 /* ============ SCREEN 2: GAME ============ */
 #sec-game {
   max-width: 880px;

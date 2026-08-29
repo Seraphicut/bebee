@@ -2,10 +2,6 @@
   'use strict';
 
   // ================= SCREEN MANAGEMENT =================
-  /**
-   * Centralized screen switcher.
-   * Uses .hidden class + display state so CSS animations never collide.
-   */
   function changeScreen(fromId, toId) {
     const from = document.getElementById(fromId);
     const to = document.getElementById(toId);
@@ -17,7 +13,7 @@
   }
 
   // ================= SCREEN 1: PIN =================
-  const CORRECT_PIN = '18072026'; // 18 Juli 2026 (DDMMYYYY)
+  const CORRECT_PIN = '18072026';
   const pinInput = document.getElementById('pin-input');
   const pinBtn = document.getElementById('pin-submit');
   const pinError = document.getElementById('pin-error');
@@ -27,22 +23,24 @@
     const v = (pinInput.value || '').trim();
     if (v === CORRECT_PIN) {
       pinError.classList.add('hidden');
-      changeScreen('sec-pin', 'sec-game');
+      // Route to rules screen first (not directly to game)
+      changeScreen('sec-pin', 'sec-rules');
     } else {
       pinError.classList.remove('hidden');
       pinCard.classList.remove('shake');
-      // force reflow to restart animation
       void pinCard.offsetWidth;
       pinCard.classList.add('shake');
     }
   }
-
   pinBtn.addEventListener('click', submitPin);
-  pinInput.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter') submitPin();
-  });
+  pinInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') submitPin(); });
   pinInput.addEventListener('input', () => {
     pinInput.value = pinInput.value.replace(/\D/g, '').slice(0, 8);
+  });
+
+  // ================= SCREEN 1.5: RULES =================
+  document.getElementById('rules-start').addEventListener('click', () => {
+    changeScreen('sec-rules', 'sec-game');
   });
 
   // ================= SCREEN 2: GAME =================
@@ -51,9 +49,10 @@
   const heartsEl = document.getElementById('hearts');
   const statusEl = document.getElementById('game-status');
 
-  // Static geometry ---------------------------------------------------
   const W = 800, H = 600;
 
+  // ---------- Floor plan: house with rooms ----------
+  // Room dividers (with door gaps) + border walls
   const BORDER_WALLS = [
     { x: 0,   y: 0,   w: W,  h: 16 },
     { x: 0,   y: 584, w: W,  h: 16 },
@@ -61,69 +60,125 @@
     { x: 784, y: 0,   w: 16, h: H  },
   ];
 
-  // Two horizontal barriers create 3 vertical bands (top / middle / bottom)
-  // with a gap that the player must traverse. The middle band is patrolled
-  // by the enemy and contains the sofa + letter.
-  const INNER_WALLS = [
-    { x: 0,   y: 200, w: 320, h: 16 }, // top wall - left segment
-    { x: 480, y: 200, w: 320, h: 16 }, // top wall - right segment (gap 320..480)
-    { x: 0,   y: 400, w: 200, h: 16 }, // bottom wall - left segment
-    { x: 320, y: 400, w: 480, h: 16 }, // bottom wall - right segment (gap 200..320)
+  // Middle horizontal wall (separates top/bottom) with 2 door gaps
+  // door 1: x=120..190, door 2: x=560..630
+  const H_MID = [
+    { x: 16,  y: 296, w: 104, h: 12 },  // left segment
+    { x: 190, y: 296, w: 370, h: 12 },  // middle segment
+    { x: 630, y: 296, w: 154, h: 12 },  // right segment
   ];
-  const WALLS = BORDER_WALLS.concat(INNER_WALLS);
 
-  const SOFA    = { x: 560, y: 250, w: 120, h: 90 };
-  const LETTER  = { x: 400, y: 300, w: 32,  h: 32 };
-  const BALCONY = { x: 690, y: 40,  w: 90,  h: 70 };
-
-  // Enemy patrols the middle band along a rectangular waypoint loop.
-  const ENEMY_PATH = [
-    { x: 80,  y: 280 },
-    { x: 500, y: 280 },
-    { x: 500, y: 360 },
-    { x: 80,  y: 360 },
+  // Vertical wall separating bedroom(top-left) and living room(top-right)
+  // door gap: y=200..260
+  const V_TOP = [
+    { x: 300, y: 16,  w: 12, h: 184 },
+    { x: 300, y: 260, w: 12, h: 36 },
   ];
-  const ENEMY_SPEED = 1.6;     // px/frame
-  const ENEMY_DETECT = 78;     // px radius
 
-  // Input -------------------------------------------------------------
+  // Vertical wall separating kitchen(bottom-left) and bathroom(bottom-mid)
+  // door gap: y=440..500
+  const V_BOT_1 = [
+    { x: 260, y: 308, w: 12, h: 132 },
+    { x: 260, y: 500, w: 12, h: 84 },
+  ];
+
+  // Vertical wall separating bathroom and study(bottom-right)
+  // door gap: y=340..400
+  const V_BOT_2 = [
+    { x: 520, y: 308, w: 12, h: 32 },
+    { x: 520, y: 400, w: 12, h: 184 },
+  ];
+
+  const DIVIDERS = [].concat(H_MID, V_TOP, V_BOT_1, V_BOT_2);
+
+  // ---------- Furniture (blocks movement) ----------
+  // Each item: rect + label + color
+  const FURNITURE = [
+    // Bedroom (top-left)
+    { x: 36,  y: 40,  w: 130, h: 78,  color: '#e8c9b8', label: '床 🛏️',   textColor: '#7a5a48' },
+    { x: 200, y: 40,  w: 50,  h: 60,  color: '#c9a888', label: '衣柜',      textColor: '#5a4028' },
+    // Living room (top-right)
+    { x: 320, y: 40,  w: 42,  h: 96,  color: '#4a4a4a', label: '📺',       textColor: '#ffffff' },
+    { x: 640, y: 150, w: 100, h: 46,  color: '#d4b8a0', label: '茶几',      textColor: '#5a4028' },
+    // Kitchen (bottom-left)
+    { x: 28,  y: 320, w: 220, h: 34,  color: '#d0d0d0', label: '厨台 🍳',   textColor: '#3d3d3d' },
+    { x: 28,  y: 320, w: 44,  h: 130, color: '#d0d0d0', label: '',         textColor: '#3d3d3d' },
+    { x: 100, y: 480, w: 130, h: 56,  color: '#b8946e', label: '餐桌 🍽️',  textColor: '#3d2818' },
+    // Bathroom (bottom-middle)
+    { x: 288, y: 320, w: 62,  h: 60,  color: '#eaf3f8', label: '🚽',       textColor: '#3d3d3d' },
+    { x: 288, y: 440, w: 108, h: 88,  color: '#cde5f0', label: '🛁',       textColor: '#3d3d3d' },
+    // Study (bottom-right)
+    { x: 730, y: 320, w: 40,  h: 220, color: '#a67c52', label: '📚',       textColor: '#ffffff' },
+    { x: 560, y: 470, w: 140, h: 54,  color: '#c9a888', label: '书桌',      textColor: '#5a4028' },
+  ];
+
+  const WALLS = BORDER_WALLS.concat(DIVIDERS, FURNITURE);
+
+  // ---------- Hiding spots (do NOT block movement) ----------
+  const HIDE_SPOTS = [
+    { x: 400, y: 46,  w: 180, h: 62, kind: 'sofa',  label: '🛋️ 沙发' },
+    { x: 258, y: 156, w: 42,  h: 42, kind: 'plant', label: '🪴' },
+    { x: 604, y: 220, w: 42,  h: 42, kind: 'plant', label: '🪴' },
+    { x: 40,  y: 528, w: 42,  h: 42, kind: 'plant', label: '🪴' },
+    { x: 725, y: 218, w: 42,  h: 42, kind: 'plant', label: '🪴' },
+  ];
+
+  // ---------- Key items ----------
+  const LETTER  = { x: 150, y: 400, w: 32, h: 32 }; // hidden in bathroom
+  const BALCONY = { x: 685, y: 24,  w: 90, h: 60 }; // top-right corner of living room
+
+  // ---------- Enemies ----------
+  // Mama patrols the top rooms + hallway near door
+  const MAMA_PATH = [
+    { x: 380, y: 220 },
+    { x: 720, y: 220 },
+    { x: 720, y: 260 },
+    { x: 380, y: 260 },
+    { x: 380, y: 160 },
+    { x: 700, y: 160 },
+  ];
+  // Dog patrols bottom hallway going through the bathroom door and study
+  const DOG_PATH = [
+    { x: 110, y: 380 },
+    { x: 400, y: 380 },
+    { x: 400, y: 460 },
+    { x: 620, y: 460 },
+    { x: 620, y: 370 },
+    { x: 400, y: 370 },
+  ];
+
+  const ENEMIES_DEF = [
+    { path: MAMA_PATH, speed: 1.5, radius: 70, size: 28, glyph: '👩', color: '#8b3a3a' },
+    { path: DOG_PATH,  speed: 1.8, radius: 60, size: 26, glyph: '🐕', color: '#8b6b3a' },
+  ];
+
+  // ---------- Input ----------
   const keys = Object.create(null);
-
   document.addEventListener('keydown', (e) => {
     keys[e.key.toLowerCase()] = true;
-    // Only prevent default arrow/space scrolling when game screen is active
     const gameActive = !document.getElementById('sec-game').classList.contains('hidden');
     if (gameActive && [' ', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', 'w', 'a', 's', 'd'].includes(e.key.toLowerCase())) {
       e.preventDefault();
     }
   });
-  document.addEventListener('keyup', (e) => {
-    keys[e.key.toLowerCase()] = false;
-  });
+  document.addEventListener('keyup', (e) => { keys[e.key.toLowerCase()] = false; });
 
-  // Utils -------------------------------------------------------------
+  // ---------- Utils ----------
   function rectOverlap(a, b) {
-    return a.x < b.x + b.w &&
-           a.x + a.w > b.x &&
-           a.y < b.y + b.h &&
-           a.y + a.h > b.y;
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   }
-
   function collidesWall(rect) {
     for (let i = 0; i < WALLS.length; i++) {
       if (rectOverlap(rect, WALLS[i])) return true;
     }
     return false;
   }
-
   function tryMove(p, dx, dy) {
-    // Move X and Y independently so player can slide along walls
     const rx = { x: p.x + dx, y: p.y, w: p.w, h: p.h };
     if (!collidesWall(rx)) p.x = rx.x;
     const ry = { x: p.x, y: p.y + dy, w: p.w, h: p.h };
     if (!collidesWall(ry)) p.y = ry.y;
   }
-
   function drawRoundRect(x, y, w, h, r) {
     const rr = Math.min(r, w / 2, h / 2);
     ctx.beginPath();
@@ -135,26 +190,35 @@
     ctx.closePath();
   }
 
-  // State -------------------------------------------------------------
+  // ---------- State ----------
   let gameState = null;
   let rafId = 0;
+  let confetti = [];
 
   function initGame() {
     if (rafId) cancelAnimationFrame(rafId);
+    confetti = [];
     gameState = {
-      player: { x: 40, y: 540, w: 22, h: 22, speed: 2.7 },
+      player: { x: 40, y: 200, w: 22, h: 22, speed: 2.7 }, // start in bedroom (below bed)
       hearts: 3,
       hasLetter: false,
       hiding: false,
-      enemy: { x: ENEMY_PATH[0].x, y: ENEMY_PATH[0].y, w: 28, h: 28, angle: 0 },
-      enemySeg: 0,
-      enemyT: 0,
+      hidingLabel: '',
+      enemies: ENEMIES_DEF.map((e) => ({
+        def: e,
+        seg: 0,
+        t: 0,
+        x: e.path[0].x - e.size / 2,
+        y: e.path[0].y - e.size / 2,
+        angle: 0,
+      })),
       running: true,
       won: false,
+      wonAt: 0,
       invincible: 0,
     };
     heartsEl.textContent = '❤️'.repeat(3);
-    statusEl.textContent = '';
+    statusEl.textContent = '在卧室里~ 出门去找信 💌';
     rafId = requestAnimationFrame(gameLoop);
   }
 
@@ -165,81 +229,184 @@
                            '🤍'.repeat(Math.max(0, 3 - gameState.hearts));
     gameState.invincible = 90;
     gameState.player.x = 40;
-    gameState.player.y = 540;
+    gameState.player.y = 200;
 
     if (gameState.hearts <= 0) {
       gameState.running = false;
-      statusEl.textContent = '呜呜被妈妈发现啦... 3 秒后重新开始';
+      statusEl.textContent = '呜呜被发现啦... 3 秒后重新开始';
       setTimeout(() => initGame(), 3000);
     } else {
       statusEl.textContent = `被看到了！还剩 ${gameState.hearts} 次机会呀`;
       setTimeout(() => {
-        if (gameState.running && !gameState.won) statusEl.textContent = '';
+        if (gameState && gameState.running && !gameState.won) statusEl.textContent = '';
       }, 1600);
     }
   }
 
-  function updateEnemy() {
-    const a = ENEMY_PATH[gameState.enemySeg];
-    const b = ENEMY_PATH[(gameState.enemySeg + 1) % ENEMY_PATH.length];
-    const segLen = Math.hypot(b.x - a.x, b.y - a.y) || 1;
-    gameState.enemyT += ENEMY_SPEED / segLen;
-    if (gameState.enemyT >= 1) {
-      gameState.enemyT = 0;
-      gameState.enemySeg = (gameState.enemySeg + 1) % ENEMY_PATH.length;
+  function updateEnemies() {
+    for (const en of gameState.enemies) {
+      const path = en.def.path;
+      const a = path[en.seg];
+      const b = path[(en.seg + 1) % path.length];
+      const segLen = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+      en.t += en.def.speed / segLen;
+      if (en.t >= 1) {
+        en.t = 0;
+        en.seg = (en.seg + 1) % path.length;
+      }
+      const cx = a.x + (b.x - a.x) * en.t;
+      const cy = a.y + (b.y - a.y) * en.t;
+      en.x = cx - en.def.size / 2;
+      en.y = cy - en.def.size / 2;
+      en.angle = Math.atan2(b.y - a.y, b.x - a.x);
     }
-    const t = gameState.enemyT;
-    const cx = a.x + (b.x - a.x) * t;
-    const cy = a.y + (b.y - a.y) * t;
-    gameState.enemy.x = cx - gameState.enemy.w / 2;
-    gameState.enemy.y = cy - gameState.enemy.h / 2;
-    gameState.enemy.angle = Math.atan2(b.y - a.y, b.x - a.x);
+  }
+
+  function currentHideSpot(p) {
+    const pr = { x: p.x, y: p.y, w: p.w, h: p.h };
+    for (const s of HIDE_SPOTS) {
+      if (rectOverlap(pr, s)) return s;
+    }
+    return null;
   }
 
   function checkCollisions() {
     const p = gameState.player;
     const pr = { x: p.x, y: p.y, w: p.w, h: p.h };
 
-    // Letter pickup
     if (!gameState.hasLetter && rectOverlap(pr, LETTER)) {
       gameState.hasLetter = true;
-      statusEl.textContent = '💌 拿到信啦！快去右上角的阳台~';
+      statusEl.textContent = '💌 拿到信啦！快去右上角的阳台 🌸';
       setTimeout(() => {
-        if (gameState.running && !gameState.won) statusEl.textContent = '';
+        if (gameState && gameState.running && !gameState.won) statusEl.textContent = '';
       }, 1800);
     }
 
-    // Balcony (finish)
     if (rectOverlap(pr, BALCONY)) {
       if (gameState.hasLetter) {
-        gameState.won = true;
-        gameState.running = false;
-        statusEl.textContent = '🌸 成功啦！马上给你惊喜~';
-        setTimeout(() => changeScreen('sec-game', 'sec-final'), 1200);
+        if (!gameState.won) {
+          gameState.won = true;
+          gameState.wonAt = Date.now();
+          statusEl.textContent = '🌸 成功啦！马上给你惊喜~';
+          spawnConfetti();
+          setTimeout(() => changeScreen('sec-game', 'sec-final'), 2200);
+        }
       } else {
-        statusEl.textContent = '先去中间拿信 💌 呀，不然不能上阳台哦！';
+        statusEl.textContent = '还没拿到信 💌 呀，不能上阳台哦！';
       }
     }
 
-    // Enemy detection (skip if hiding or invincible)
     if (!gameState.hiding && gameState.invincible <= 0) {
-      const pxc = p.x + p.w / 2;
-      const pyc = p.y + p.h / 2;
-      const exc = gameState.enemy.x + gameState.enemy.w / 2;
-      const eyc = gameState.enemy.y + gameState.enemy.h / 2;
-      const dist = Math.hypot(pxc - exc, pyc - eyc);
-      if (dist < ENEMY_DETECT) loseHeart();
+      const pxc = p.x + p.w / 2, pyc = p.y + p.h / 2;
+      for (const en of gameState.enemies) {
+        const exc = en.x + en.def.size / 2, eyc = en.y + en.def.size / 2;
+        if (Math.hypot(pxc - exc, pyc - eyc) < en.def.radius) {
+          loseHeart();
+          break;
+        }
+      }
     }
   }
 
-  // Rendering ---------------------------------------------------------
+  // ---------- Confetti (hearts + petals burst) ----------
+  const CONFETTI_ICONS = ['❤️', '💖', '💗', '💕', '🌸', '🌺', '🌷', '🌹'];
+  function spawnConfetti() {
+    confetti = [];
+    for (let i = 0; i < 90; i++) {
+      confetti.push({
+        x: Math.random() * W,
+        y: -30 - Math.random() * 200,
+        vx: (Math.random() - 0.5) * 2.2,
+        vy: 1.2 + Math.random() * 2.6,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.12,
+        emoji: CONFETTI_ICONS[Math.floor(Math.random() * CONFETTI_ICONS.length)],
+        size: 18 + Math.random() * 14,
+        sway: Math.random() * Math.PI * 2,
+      });
+    }
+    // additional burst from balcony
+    const bx = BALCONY.x + BALCONY.w / 2;
+    const by = BALCONY.y + BALCONY.h / 2;
+    for (let i = 0; i < 40; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const s = 2 + Math.random() * 4;
+      confetti.push({
+        x: bx, y: by,
+        vx: Math.cos(a) * s,
+        vy: Math.sin(a) * s - 1,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.2,
+        emoji: CONFETTI_ICONS[Math.floor(Math.random() * CONFETTI_ICONS.length)],
+        size: 20 + Math.random() * 14,
+        sway: 0,
+        burst: true,
+      });
+    }
+  }
+  function updateConfetti() {
+    for (const c of confetti) {
+      c.sway += 0.05;
+      c.x += c.vx + (c.burst ? 0 : Math.sin(c.sway) * 0.5);
+      c.y += c.vy;
+      c.rot += c.vrot;
+      if (c.burst) {
+        c.vy += 0.08; // gravity
+        c.vx *= 0.985;
+      }
+    }
+    confetti = confetti.filter((c) => c.y < H + 40 && c.x > -40 && c.x < W + 40);
+  }
+  function drawConfetti() {
+    for (const c of confetti) {
+      ctx.save();
+      ctx.translate(c.x, c.y);
+      ctx.rotate(c.rot);
+      ctx.font = c.size + 'px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(c.emoji, 0, 0);
+      ctx.restore();
+    }
+  }
+
+  // ---------- Rendering ----------
+  function drawRoomLabel(x, y, txt) {
+    ctx.save();
+    ctx.fillStyle = 'rgba(139, 58, 58, 0.28)';
+    ctx.font = 'bold 14px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(txt, x, y);
+    ctx.restore();
+  }
+
   function render() {
-    // Background
+    // Floor background per room (subtle tints to visualize rooms)
     ctx.fillStyle = '#fdf3f0';
     ctx.fillRect(0, 0, W, H);
 
-    // Subtle floor grid
-    ctx.strokeStyle = 'rgba(229, 75, 75, 0.06)';
+    // Room floor tints
+    ctx.fillStyle = 'rgba(232, 201, 184, 0.18)'; // bedroom
+    ctx.fillRect(16, 16, 284, 280);
+    ctx.fillStyle = 'rgba(248, 164, 164, 0.10)'; // living room
+    ctx.fillRect(312, 16, 472, 280);
+    ctx.fillStyle = 'rgba(230, 220, 180, 0.20)'; // kitchen
+    ctx.fillRect(16, 308, 244, 276);
+    ctx.fillStyle = 'rgba(180, 210, 230, 0.25)'; // bathroom
+    ctx.fillRect(272, 308, 248, 276);
+    ctx.fillStyle = 'rgba(220, 200, 175, 0.20)'; // study
+    ctx.fillRect(532, 308, 252, 276);
+
+    // Room labels
+    drawRoomLabel(30,  26, '卧室');
+    drawRoomLabel(326, 26, '客厅');
+    drawRoomLabel(30,  318, '厨房');
+    drawRoomLabel(286, 318, '卫生间');
+    drawRoomLabel(546, 318, '书房');
+
+    // Subtle tiled floor
+    ctx.strokeStyle = 'rgba(229, 75, 75, 0.05)';
     ctx.lineWidth = 1;
     for (let x = 40; x < W; x += 40) {
       ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke();
@@ -248,35 +415,49 @@
       ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
     }
 
-    // Balcony (finish zone)
+    // Balcony (finish)
     ctx.fillStyle = '#c9e4d0';
-    drawRoundRect(BALCONY.x, BALCONY.y, BALCONY.w, BALCONY.h, 12);
+    drawRoundRect(BALCONY.x, BALCONY.y, BALCONY.w, BALCONY.h, 10);
     ctx.fill();
     ctx.strokeStyle = '#7fb08e';
     ctx.lineWidth = 2;
     ctx.stroke();
     ctx.fillStyle = '#3d6b4d';
-    ctx.font = '600 14px "PingFang SC", "Microsoft YaHei", sans-serif';
+    ctx.font = '600 13px "PingFang SC", "Microsoft YaHei", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('🌸 阳台', BALCONY.x + BALCONY.w / 2, BALCONY.y + BALCONY.h / 2);
 
-    // Sofa (hiding spot)
-    ctx.fillStyle = '#e3b8a3';
-    drawRoundRect(SOFA.x, SOFA.y, SOFA.w, SOFA.h, 16);
-    ctx.fill();
-    ctx.strokeStyle = '#b98a72';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = '#7a5a48';
-    ctx.font = '13px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('🛋️ 沙发', SOFA.x + SOFA.w / 2, SOFA.y + SOFA.h / 2 - 8);
-    ctx.font = '11px "PingFang SC", "Microsoft YaHei", sans-serif';
-    ctx.fillText('按 SPACE 藏起来', SOFA.x + SOFA.w / 2, SOFA.y + SOFA.h / 2 + 10);
+    // Hiding spots (drawn beneath player)
+    for (const s of HIDE_SPOTS) {
+      if (s.kind === 'sofa') {
+        ctx.fillStyle = '#e3b8a3';
+        drawRoundRect(s.x, s.y, s.w, s.h, 14);
+        ctx.fill();
+        ctx.strokeStyle = '#b98a72';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#7a5a48';
+        ctx.font = '13px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('🛋️ 沙发', s.x + s.w / 2, s.y + s.h / 2 - 6);
+        ctx.font = '10px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.fillText('按 SPACE 藏', s.x + s.w / 2, s.y + s.h / 2 + 10);
+      } else {
+        // plant pot
+        ctx.fillStyle = '#c88a5a';
+        drawRoundRect(s.x + 6, s.y + s.h * 0.55, s.w - 12, s.h * 0.42, 4);
+        ctx.fill();
+        ctx.fillStyle = '#6ba86b';
+        ctx.beginPath();
+        ctx.arc(s.x + s.w / 2, s.y + s.h * 0.35, s.w * 0.42, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '16px sans-serif';
+        ctx.fillText('🪴', s.x + s.w / 2, s.y + s.h / 2 + 2);
+      }
+    }
 
-    // Letter (must collect first)
+    // Letter
     if (!gameState.hasLetter) {
-      ctx.save();
       const bob = Math.sin(Date.now() / 300) * 3;
       ctx.fillStyle = '#fff8d6';
       drawRoundRect(LETTER.x, LETTER.y + bob, LETTER.w, LETTER.h, 4);
@@ -287,56 +468,72 @@
       ctx.font = '22px sans-serif';
       ctx.fillStyle = '#c0392b';
       ctx.fillText('💌', LETTER.x + LETTER.w / 2, LETTER.y + LETTER.h / 2 + bob + 1);
-      ctx.restore();
     }
 
-    // Walls
+    // Furniture (drawn as blocks with labels)
+    for (const f of FURNITURE) {
+      ctx.fillStyle = f.color;
+      drawRoundRect(f.x, f.y, f.w, f.h, 6);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      if (f.label) {
+        ctx.fillStyle = f.textColor;
+        ctx.font = '600 12px "PingFang SC", "Microsoft YaHei", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(f.label, f.x + f.w / 2, f.y + f.h / 2);
+      }
+    }
+
+    // Dividers (walls - red)
     ctx.fillStyle = '#e54b4b';
-    for (let i = 0; i < INNER_WALLS.length; i++) {
-      const w = INNER_WALLS[i];
-      drawRoundRect(w.x, w.y, w.w, w.h, 6);
+    for (const w of DIVIDERS) {
+      drawRoundRect(w.x, w.y, w.w, w.h, 4);
       ctx.fill();
     }
-    // Border (subtle)
+    // Border (softer)
     ctx.fillStyle = '#f0c9c5';
-    for (let i = 0; i < BORDER_WALLS.length; i++) {
-      const w = BORDER_WALLS[i];
+    for (const w of BORDER_WALLS) {
       ctx.fillRect(w.x, w.y, w.w, w.h);
     }
 
-    // Enemy detection radius (fades when hiding)
+    // Enemy detection circles + enemies
     if (!gameState.hiding) {
-      const ex = gameState.enemy.x + gameState.enemy.w / 2;
-      const ey = gameState.enemy.y + gameState.enemy.h / 2;
-      const grad = ctx.createRadialGradient(ex, ey, 10, ex, ey, ENEMY_DETECT);
-      grad.addColorStop(0, 'rgba(229, 75, 75, 0.16)');
-      grad.addColorStop(1, 'rgba(229, 75, 75, 0)');
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(ex, ey, ENEMY_DETECT, 0, Math.PI * 2);
-      ctx.fill();
+      for (const en of gameState.enemies) {
+        const cx = en.x + en.def.size / 2;
+        const cy = en.y + en.def.size / 2;
+        const grad = ctx.createRadialGradient(cx, cy, 8, cx, cy, en.def.radius);
+        grad.addColorStop(0, 'rgba(229, 75, 75, 0.18)');
+        grad.addColorStop(1, 'rgba(229, 75, 75, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(cx, cy, en.def.radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
-
-    // Enemy (mama)
-    ctx.save();
-    const eCX = gameState.enemy.x + gameState.enemy.w / 2;
-    const eCY = gameState.enemy.y + gameState.enemy.h / 2;
-    ctx.translate(eCX, eCY);
-    ctx.rotate(gameState.enemy.angle);
-    ctx.fillStyle = '#8b3a3a';
-    drawRoundRect(-gameState.enemy.w / 2, -gameState.enemy.h / 2, gameState.enemy.w, gameState.enemy.h, 8);
-    ctx.fill();
-    ctx.restore();
-    ctx.font = '20px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('👩', eCX, eCY + 1);
+    for (const en of gameState.enemies) {
+      const cx = en.x + en.def.size / 2;
+      const cy = en.y + en.def.size / 2;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(en.angle);
+      ctx.fillStyle = en.def.color;
+      drawRoundRect(-en.def.size / 2, -en.def.size / 2, en.def.size, en.def.size, 8);
+      ctx.fill();
+      ctx.restore();
+      ctx.font = '20px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(en.def.glyph, cx, cy + 1);
+    }
 
     // Player
     const p = gameState.player;
     ctx.save();
     if (gameState.hiding) {
-      ctx.globalAlpha = 0.3;
+      ctx.globalAlpha = 0.28;
     } else if (gameState.invincible > 0 && Math.floor(gameState.invincible / 6) % 2 === 0) {
       ctx.globalAlpha = 0.45;
     }
@@ -354,31 +551,54 @@
       ctx.fillText('躲藏中...', p.x + p.w / 2, p.y - 8);
     }
 
-    // Letter icon on HUD when collected
+    // HUD in canvas
     if (gameState.hasLetter) {
       ctx.font = '20px sans-serif';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'top';
-      ctx.fillText('💌', W - 20, 20);
+      ctx.fillText('💌', W - 22, 22);
+    }
+
+    // Confetti (on top)
+    if (confetti.length > 0) {
+      updateConfetti();
+      drawConfetti();
+    }
+
+    // Big "SUCCESS" overlay while confetti plays
+    if (gameState.won) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#e54b4b';
+      ctx.font = 'bold 48px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('宝贝成功啦 🌸', W / 2, H / 2 - 20);
+      ctx.font = '20px "PingFang SC", "Microsoft YaHei", sans-serif';
+      ctx.fillStyle = '#8b3a3a';
+      ctx.fillText('给你的小惊喜马上来~', W / 2, H / 2 + 30);
+      ctx.restore();
     }
   }
 
-  // Main loop ---------------------------------------------------------
   function gameLoop() {
     if (!gameState) return;
 
+    // Keep drawing confetti even after win
     if (!gameState.running) {
       render();
+      if (gameState.won && confetti.length > 0) {
+        rafId = requestAnimationFrame(gameLoop);
+      }
       return;
     }
 
     const p = gameState.player;
+    const spot = currentHideSpot(p);
+    gameState.hiding = !!(spot && keys[' ']);
+    gameState.hidingLabel = gameState.hiding ? spot.label : '';
 
-    // Hiding check (must be inside sofa AND holding space)
-    const inSofa = rectOverlap({ x: p.x, y: p.y, w: p.w, h: p.h }, SOFA);
-    gameState.hiding = inSofa && !!keys[' '];
-
-    // Movement (frozen while hiding)
     if (!gameState.hiding) {
       let dx = 0, dy = 0;
       if (keys['arrowup']    || keys['w']) dy -= p.speed;
@@ -391,16 +611,21 @@
 
     if (gameState.invincible > 0) gameState.invincible -= 1;
 
-    updateEnemy();
+    updateEnemies();
     checkCollisions();
     render();
+
+    // stop running when won but keep loop for confetti
+    if (gameState.won) {
+      gameState.running = false;
+    }
 
     rafId = requestAnimationFrame(gameLoop);
   }
 
   // ================= SCREEN 3: COUNTER + LETTER =================
-  const ANNIVERSARY = new Date(2026, 6, 18); // 2026-07-18 local
-  const PORK_FREE   = new Date(2026, 7, 9);  // 2026-08-09 local
+  const ANNIVERSARY = new Date(2026, 6, 18);
+  const PORK_FREE   = new Date(2026, 7, 9);
 
   const LETTER_TEXT =
 `宝贝哈喽~ ૮₍˶ •. • ⑅₎ა
@@ -432,18 +657,11 @@
 
   let typewriterHandle = null;
   function typewriter(el, text, delay) {
-    if (typewriterHandle) {
-      clearInterval(typewriterHandle);
-      typewriterHandle = null;
-    }
+    if (typewriterHandle) { clearInterval(typewriterHandle); typewriterHandle = null; }
     el.textContent = '';
     let i = 0;
     typewriterHandle = setInterval(() => {
-      if (i >= text.length) {
-        clearInterval(typewriterHandle);
-        typewriterHandle = null;
-        return;
-      }
+      if (i >= text.length) { clearInterval(typewriterHandle); typewriterHandle = null; return; }
       el.textContent += text.charAt(i);
       i += 1;
     }, delay);
@@ -451,12 +669,9 @@
 
   function initFinal() {
     const now = new Date();
-    const loveDays = daysBetween(ANNIVERSARY, now);
-    const porkDays = daysBetween(PORK_FREE, now);
-    document.getElementById('days-love').textContent = Math.max(0, loveDays);
-    document.getElementById('days-pork').textContent = Math.max(0, porkDays);
+    document.getElementById('days-love').textContent = Math.max(0, daysBetween(ANNIVERSARY, now));
+    document.getElementById('days-pork').textContent = Math.max(0, daysBetween(PORK_FREE, now));
 
-    // Build tips list
     const tipsList = document.getElementById('tips-list');
     tipsList.innerHTML = '';
     TIPS.forEach((t) => {
@@ -472,13 +687,10 @@
     closing.textContent = TIPS_CLOSING;
     tipsList.appendChild(closing);
 
-    // Start typewriter on letter
     typewriter(document.getElementById('letter-text'), LETTER_TEXT, 85);
   }
 
-  // Tab switcher (event.currentTarget prevents silent failure)
-  const tabButtons = document.querySelectorAll('.tab-btn');
-  tabButtons.forEach((btn) => {
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
     btn.addEventListener('click', (event) => {
       const target = event.currentTarget.dataset.tab;
       if (!target) return;
@@ -493,6 +705,5 @@
     });
   });
 
-  // Initial focus
   pinInput.focus();
 })();
