@@ -101,9 +101,9 @@
     { x: 320, y: 40,  w: 42,  h: 96,  color: '#4a4a4a', label: '📺',       textColor: '#ffffff' },
     { x: 640, y: 150, w: 100, h: 46,  color: '#d4b8a0', label: '茶几',      textColor: '#5a4028' },
     // Kitchen (bottom-left)
-    { x: 28,  y: 320, w: 220, h: 34,  color: '#d0d0d0', label: '厨台 🍳',   textColor: '#3d3d3d' },
-    { x: 28,  y: 320, w: 44,  h: 130, color: '#d0d0d0', label: '',         textColor: '#3d3d3d' },
-    { x: 100, y: 480, w: 130, h: 56,  color: '#b8946e', label: '餐桌 🍽️',  textColor: '#3d2818' },
+    { x: 28,  y: 320, w: 84,  h: 34,  color: '#d0d0d0', label: '厨台 🍳',   textColor: '#3d3d3d' },
+    { x: 28,  y: 320, w: 44,  h: 220, color: '#d0d0d0', label: '',         textColor: '#3d3d3d' },
+    { x: 100, y: 490, w: 130, h: 46,  color: '#b8946e', label: '餐桌 🍽️',  textColor: '#3d2818' },
     // Bathroom (bottom-middle)
     { x: 288, y: 320, w: 62,  h: 60,  color: '#eaf3f8', label: '🚽',       textColor: '#3d3d3d' },
     { x: 288, y: 440, w: 108, h: 88,  color: '#cde5f0', label: '🛁',       textColor: '#3d3d3d' },
@@ -128,28 +128,24 @@
   const BALCONY = { x: 685, y: 24,  w: 90, h: 60 }; // top-right corner of living room
 
   // ---------- Enemies ----------
-  // Mama patrols the top rooms + hallway near door
+  // Mama patrols the living room, avoiding the door area so player can enter safely
   const MAMA_PATH = [
-    { x: 380, y: 220 },
+    { x: 500, y: 220 },
     { x: 720, y: 220 },
-    { x: 720, y: 260 },
-    { x: 380, y: 260 },
-    { x: 380, y: 160 },
-    { x: 700, y: 160 },
+    { x: 720, y: 270 },
+    { x: 500, y: 270 },
   ];
-  // Dog patrols bottom hallway going through the bathroom door and study
+  // Dog patrols the bathroom middle area only, keeping kitchen door safe
   const DOG_PATH = [
-    { x: 110, y: 380 },
-    { x: 400, y: 380 },
-    { x: 400, y: 460 },
-    { x: 620, y: 460 },
-    { x: 620, y: 370 },
-    { x: 400, y: 370 },
+    { x: 340, y: 470 },
+    { x: 480, y: 470 },
+    { x: 480, y: 380 },
+    { x: 340, y: 380 },
   ];
 
   const ENEMIES_DEF = [
-    { path: MAMA_PATH, speed: 1.5, radius: 70, size: 28, glyph: '👩', color: '#8b3a3a' },
-    { path: DOG_PATH,  speed: 1.8, radius: 60, size: 26, glyph: '🐕', color: '#8b6b3a' },
+    { path: MAMA_PATH, speed: 1.4, radius: 55, size: 28, glyph: '👩', color: '#8b3a3a' },
+    { path: DOG_PATH,  speed: 1.6, radius: 50, size: 26, glyph: '🐕', color: '#8b6b3a' },
   ];
 
   // ---------- Input ----------
@@ -629,13 +625,9 @@
 
   const LETTER_TEXT =
 `宝贝哈喽~ ૮₍˶ •. • ⑅₎ა
-
 没想到我们已经一起走了这么远的路。宝贝，谢谢你主动开始不吃猪肉，说实话我真的超级惊讶，明明我都没有要求过，你真的太厉害啦！
-
 不过一定要注意身体，千万别太拼、太累了哦。工作虽然重要，但你的健康和休息才是第一位的。
-
 我在等你哦，宝贝，加油！
-
 爱你哟~❤️`;
 
   const TIPS = [
@@ -669,9 +661,24 @@
 
   function initFinal() {
     const now = new Date();
-    document.getElementById('days-love').textContent = Math.max(0, daysBetween(ANNIVERSARY, now));
-    document.getElementById('days-pork').textContent = Math.max(0, daysBetween(PORK_FREE, now));
+    const loveDays = Math.max(0, daysBetween(ANNIVERSARY, now));
+    const porkDays = Math.max(0, daysBetween(PORK_FREE, now));
 
+    // Animated count-up on both halves of each flip card
+    animateCount('days-love-top', loveDays, 1400);
+    animateCount('days-love-bottom', loveDays, 1400);
+    animateCount('days-pork-top', porkDays, 1400);
+    animateCount('days-pork-bottom', porkDays, 1400);
+
+    // Falling hearts (aesthetic background)
+    spawnFallingHearts();
+
+    // Reset wizard to first step
+    document.querySelectorAll('.final-step').forEach((el) => el.classList.remove('active'));
+    const first = document.getElementById('final-counter');
+    if (first) first.classList.add('active');
+
+    // Build tips list
     const tipsList = document.getElementById('tips-list');
     tipsList.innerHTML = '';
     TIPS.forEach((t) => {
@@ -687,22 +694,56 @@
     closing.textContent = TIPS_CLOSING;
     tipsList.appendChild(closing);
 
-    typewriter(document.getElementById('letter-text'), LETTER_TEXT, 85);
+    // Letter typewriter will start when user navigates to letter step (see step-nav handler)
+    document.getElementById('letter-text').textContent = '';
   }
 
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.addEventListener('click', (event) => {
-      const target = event.currentTarget.dataset.tab;
-      if (!target) return;
-      document.querySelectorAll('.tab-btn').forEach((b) => b.classList.remove('active'));
-      document.querySelectorAll('.tab-panel').forEach((p) => p.classList.remove('active'));
-      event.currentTarget.classList.add('active');
-      const panel = document.getElementById('tab-' + target);
-      if (panel) panel.classList.add('active');
-      if (target === 'letter') {
-        typewriter(document.getElementById('letter-text'), LETTER_TEXT, 85);
-      }
-    });
+  function animateCount(elId, target, duration) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    const start = performance.now();
+    function step(now) {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const val = Math.floor(eased * target);
+      el.textContent = String(val);
+      if (t < 1) requestAnimationFrame(step);
+      else el.textContent = String(target);
+    }
+    requestAnimationFrame(step);
+  }
+
+  const FH_ICONS = ['❤️', '💗', '💖', '💕', '🌸', '🌷'];
+  function spawnFallingHearts() {
+    const container = document.getElementById('falling-hearts');
+    if (!container || container.childElementCount > 0) return; // spawn only once
+    const total = 22;
+    for (let i = 0; i < total; i++) {
+      const span = document.createElement('span');
+      span.className = 'fh';
+      span.textContent = FH_ICONS[Math.floor(Math.random() * FH_ICONS.length)];
+      span.style.left = (Math.random() * 100) + '%';
+      span.style.fontSize = (14 + Math.random() * 14) + 'px';
+      span.style.animationDuration = (7 + Math.random() * 6) + 's';
+      span.style.animationDelay = (Math.random() * 8) + 's';
+      span.style.opacity = (0.55 + Math.random() * 0.35).toFixed(2);
+      container.appendChild(span);
+    }
+  }
+
+  // Step wizard navigation
+  document.addEventListener('click', (event) => {
+    const btn = event.target.closest('[data-next]');
+    if (!btn) return;
+    const targetId = btn.dataset.next;
+    if (!targetId) return;
+    document.querySelectorAll('.final-step').forEach((s) => s.classList.remove('active'));
+    const target = document.getElementById(targetId);
+    if (target) target.classList.add('active');
+    // Start typewriter each time letter step becomes active
+    if (targetId === 'final-letter') {
+      typewriter(document.getElementById('letter-text'), LETTER_TEXT, 85);
+    }
   });
 
   pinInput.focus();

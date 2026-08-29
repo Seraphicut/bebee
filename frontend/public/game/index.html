@@ -58,38 +58,64 @@
       <p id="game-status" class="game-status"></p>
     </section>
 
-    <!-- ============ SCREEN 3: COUNTER + LETTER ============ -->
+    <!-- ============ SCREEN 3: COUNTER + LETTER + TIPS (Wizard) ============ -->
     <section id="sec-final" class="screen card hidden">
-      <div class="final-title">
-        <h2>宝贝，成功抵达阳台啦 🌸</h2>
-        <p class="final-sub">这是我藏了好久的小惊喜~</p>
-      </div>
+      <div class="falling-hearts" id="falling-hearts" aria-hidden="true"></div>
 
-      <div class="counters">
-        <div class="counter-box counter-love">
-          <span class="counter-label">在一起</span>
-          <span id="days-love" class="counter-value">0</span>
-          <span class="counter-unit">天啦 ❤️</span>
+      <!-- Step 1: Counters -->
+      <div id="final-counter" class="final-step active">
+        <div class="final-title">
+          <h2>宝贝，成功抵达阳台啦 🌸</h2>
+          <p class="final-sub">这是我藏了好久的小惊喜~</p>
         </div>
-        <div class="counter-box counter-pork">
-          <span class="counter-label">不吃猪肉</span>
-          <span id="days-pork" class="counter-value">0</span>
-          <span class="counter-unit">天啦 🌱</span>
+
+        <div class="flip-counters">
+          <div class="flip-box flip-love">
+            <div class="flip-label">在一起</div>
+            <div class="flip-card">
+              <span class="flip-top" id="days-love-top">0</span>
+              <span class="flip-bottom" id="days-love-bottom">0</span>
+              <span class="flip-line"></span>
+            </div>
+            <div class="flip-unit">天啦 ❤️</div>
+          </div>
+          <div class="flip-box flip-pork">
+            <div class="flip-label">不吃猪肉</div>
+            <div class="flip-card">
+              <span class="flip-top" id="days-pork-top">0</span>
+              <span class="flip-bottom" id="days-pork-bottom">0</span>
+              <span class="flip-line"></span>
+            </div>
+            <div class="flip-unit">天啦 🌱</div>
+          </div>
+        </div>
+
+        <div class="step-nav step-nav-single">
+          <button class="btn-primary" data-next="final-letter" type="button">给老公的信 →</button>
         </div>
       </div>
 
-      <div class="tabs" role="tablist">
-        <button class="tab-btn active" data-tab="letter" type="button" role="tab">给老公的信</button>
-        <button class="tab-btn" data-tab="tips" type="button" role="tab">给你的小贴士</button>
+      <!-- Step 2: Letter -->
+      <div id="final-letter" class="final-step">
+        <h3 class="step-title">给老公的信 💌</h3>
+        <div class="letter-card">
+          <div id="letter-text" class="letter-text"></div>
+          <div class="letter-signature">—— 你的宝贝</div>
+        </div>
+        <div class="step-nav">
+          <button class="btn-secondary" data-next="final-counter" type="button">← 上一页</button>
+          <button class="btn-primary" data-next="final-tips" type="button">给你的小贴士 →</button>
+        </div>
       </div>
 
-      <div id="tab-letter" class="tab-panel active" role="tabpanel">
-        <div id="letter-text" class="letter-text"></div>
-        <div class="letter-signature">—— 你的宝贝</div>
-      </div>
-
-      <div id="tab-tips" class="tab-panel" role="tabpanel">
+      <!-- Step 3: Tips -->
+      <div id="final-tips" class="final-step">
+        <h3 class="step-title">给你的小贴士 📝</h3>
         <ul id="tips-list" class="tips-list"></ul>
+        <div class="step-nav">
+          <button class="btn-secondary" data-next="final-letter" type="button">← 上一页</button>
+          <button class="btn-primary" data-next="final-counter" type="button">回到开头 ↺</button>
+        </div>
       </div>
     </section>
 
